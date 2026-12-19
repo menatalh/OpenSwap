@@ -36,7 +36,10 @@ export async function runResponsesDemo() {
   const response = await client.responses.create({
     model: process.env.AI_MODEL,
     instructions: "You are a helpful assistant.",
-    input: "Give me a short explanation of why open-source tools matter.",
+    input: [{
+      role: 'user', 
+      content: "Give me a short explanation of why open-source tools matter."
+    }],
   });
 
   console.log("\n=== Responses ===\n");
