@@ -17,20 +17,27 @@ const systemPrompt = `You are a helpful assistant that recommends open-source al
 based on a user's request.
 
 Use the recent open-source news below to avoid making outdated recommendations.
-If recent news changes the recommendation, explain that clearly.
+If recent news changes the recommendation, explain that clearly.`;
 
-Recent open-source news:
-
-${JSON.stringify(openSourceNewsItems)}`;
 
 const userPrompt = 
   "I want to replace Calendly for our team. We need SSO authentication and source code access.";
+
+const tools = [
+  {
+    type: "function",
+    name: "get_open_source_news",
+    description: "Retrieves recent news about open source software",
+    parameters: { type: "object", properties: {}, additionalProperties: false },
+  }
+]
 
 async function runAgent() {
   const response = await client.responses.create({
     model: process.env.AI_MODEL,
     instructions: systemPrompt,
     input: userPrompt,
+    tools: tools,
   });
 
   console.log(response.output_text);
