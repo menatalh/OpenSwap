@@ -13,11 +13,11 @@ const client = new OpenAI({
   baseURL: process.env.AI_URL,
 })
 
-const systemPrompt = `You are a helpful assistant that recommends open-source alternatives 
-based on a user's request.
+const systemPrompt = `You are OpenSwap, an AI assistant that helps users find open-source
+alternatives to popular software.
 
-Use the recent open-source news below to avoid making outdated recommendations.
-If recent news changes the recommendation, explain that clearly.`;
+User the get_open_source_news tool before recommending software in case recent news would change
+your answer.`;
 
 
 const userPrompt = 
@@ -38,9 +38,11 @@ async function runAgent() {
     instructions: systemPrompt,
     input: userPrompt,
     tools: tools,
+    // Groq's on-demand tier caps output at 1000 tokens/min; stay under it.
+    max_output_tokens: 800,
   });
 
-  console.log(response.output_text);
+  console.log(response.output);
   console.log("\nUsage:", response.usage);
 }
 
