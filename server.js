@@ -1,8 +1,7 @@
+import "./environment.js";
 import express from "express";
-import { runChatCompletionsDemo } from "./chat-completions.js";
-import { runResponsesDemo } from "./responses.js";
 import OpenAI from "openai";
-import { openSourceNewsItems } from './news.js';
+import { readFile } from "node:fs/promises";
 
 // Create the Express app for our backend server.
 const app = express();
@@ -30,22 +29,61 @@ const tools = [
     description: "Retrieves recent news about open source software",
     parameters: { type: "object", properties: {}, additionalProperties: false },
   }
-]
+];
 
-async function runAgent() {
-  const response = await client.responses.create({
-    model: process.env.AI_MODEL,
-    instructions: systemPrompt,
-    input: userPrompt,
-    tools: tools,
-    // Groq's on-demand tier caps output at 1000 tokens/min; stay under it.
-    max_output_tokens: 800,
-  });
-
-  console.log(response.output);
-  console.log("\nUsage:", response.usage);
+async function getOpenSourceNews() {
+  const rawNews = await readFile(
+    new URL("./news.json", import.meta.url),
+    "utf8"
+  );
+  return JSON.parse(rawNews);
 }
 
+async function runAgent() {
+  // Keep a running input content array so later turns can see earlier output.
+  const inputContext = [{ role: "user", content: userPrompt }];
+  const maxTurns = 1;
+
+  let turnCounter = 0 ;
+
+  while (turnCounter < maxTurns) {
+    console.log(`Turn ${turnCounter + 1}`)
+    turnCounter++;
+
+    const turnResponse = await client.responses.create({
+      model: process.env.AI_MODEL,
+      instructions: systemPrompt,
+      input: inputContext,
+      tools: tools,
+      // Groq's on-demand tier caps output at 1000 tokens/min; stay under it.
+      max_output_tokens: 800,
+    });
+
+    const latestOutputItem = turnResponse.output.at(-1);
+
+    if (latestOutputItem.type === "message") {
+      console.log(turnResponse.output_text)
+      return;
+    }
+
+    if (latestOutputItem.type === "function_call") {
+      console.log(`Tool call requested: ${latestOutputItem.name}`)
+
+      if (latestOutputItem.name === "get_open_source_news") {
+        const openSourceNews = await getOpenSourceNews();
+        console.log(openSourceNews);
+        console.log(`get_open_source_news returned ${openSourceNews.length} items`)
+      }
+      continue;
+    }
+    
+    console.log("Latest item type:", latestOutputItem?.type ?? "none")
+  }
+
+  console.log("Max turns reached before the model returned a final answer.");
+}
+
+// Run the agent when the frontend calls this backend route.
 app.post("/api/agent", async (_req, res) => {
   try {
     await runAgent();
