@@ -35,7 +35,9 @@ const tools = [
       properties: {
         topic: {
           type: "string",
-          description: "The news topic to search for"
+          description: `One search keyword based on the user's request. If the user asks about a
+          software product, the topic should only be the product's name. e.g. "Slack" or "Zoom".
+          Otherwise topic should be one word like "AI" or "Security".`,
         },
       }, 
       required: ["topic"],
@@ -67,7 +69,7 @@ async function getOpenSourceNews(topic) {
 async function runAgent() {
   // Keep a running input content array so later turns can see earlier output.
   const inputContext = [{ role: "user", content: userPrompt }];
-  const maxTurns = 1;
+  const maxTurns = 5;
 
   let turnCounter = 0 ;
 
@@ -100,8 +102,10 @@ async function runAgent() {
       console.log(`Arguments: ${latestOutputItem.arguments}`)
 
       if (latestOutputItem.name === "get_open_source_news") {
+        const toolInput = JSON.parse(latestOutputItem.arguments)
+
         // Run the tool locally
-        const openSourceNews = await getOpenSourceNews();
+        const openSourceNews = await getOpenSourceNews(toolInput.topic);
         console.log(`get_open_source_news returned ${openSourceNews.length} items`)
 
         // Push a function_call_output object into inputContext
