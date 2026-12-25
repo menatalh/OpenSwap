@@ -42,7 +42,7 @@ async function getOpenSourceNews() {
 async function runAgent() {
   // Keep a running input content array so later turns can see earlier output.
   const inputContext = [{ role: "user", content: userPrompt }];
-  const maxTurns = 1;
+  const maxTurns = 5;
 
   let turnCounter = 0 ;
 
@@ -70,9 +70,21 @@ async function runAgent() {
       console.log(`Tool call requested: ${latestOutputItem.name}`)
 
       if (latestOutputItem.name === "get_open_source_news") {
+
+        // Push the original function_call into inputContext.
+        inputContext.push(latestOutputItem)
+
+        // Run the tool locally
         const openSourceNews = await getOpenSourceNews();
         console.log(openSourceNews);
         console.log(`get_open_source_news returned ${openSourceNews.length} items`)
+
+        // Push a function_call_output object into inputContext
+        inputContext.push({
+          type: "function_call_output", 
+          call_id: latestOutputItem.call_id,
+          output: JSON.stringify(openSourceNews)
+        })
       }
       continue;
     }
