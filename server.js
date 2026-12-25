@@ -2,6 +2,8 @@ import "./environment.js";
 import express from "express";
 import OpenAI from "openai";
 import { readFile } from "node:fs/promises";
+import strict from "node:assert/strict";
+import { type } from "node:os";
 
 // Create the Express app for our backend server.
 const app = express();
@@ -26,23 +28,46 @@ const tools = [
   {
     type: "function",
     name: "get_open_source_news",
-    description: "Retrieves recent news about open source software",
-    parameters: { type: "object", properties: {}, additionalProperties: false },
+    description: 
+      "Retrieves recent news about open-source software. Use this before recommending software, in case recent news would change your answer.",
+    parameters: { 
+      type: "object", 
+      properties: {
+        topic: {
+          type: "string",
+          description: "The news topic to search for"
+        },
+      }, 
+      required: ["topic"],
+      additionalProperties: false 
+    },
+    strict: true,
   }
 ];
 
-async function getOpenSourceNews() {
+async function getOpenSourceNews(topic) {
   const rawNews = await readFile(
     new URL("./news.json", import.meta.url),
     "utf8"
   );
-  return JSON.parse(rawNews);
+  let results = JSON.parse(rawNews);
+
+  if (topic) {
+    const keyword = topic.toLowerCase();
+    results = results.filter(
+      (item) => 
+        item.title.toLowerCase().includes(keyword) ||
+        item.details.toLowerCase().includes(keyword)
+    );
+  }
+
+  return results.slice(0, 5)
 }
 
 async function runAgent() {
   // Keep a running input content array so later turns can see earlier output.
   const inputContext = [{ role: "user", content: userPrompt }];
-  const maxTurns = 5;
+  const maxTurns = 1;
 
   let turnCounter = 0 ;
 
@@ -71,11 +96,12 @@ async function runAgent() {
 
     if (latestOutputItem.type === "function_call") {
       console.log(`Tool call requested: ${latestOutputItem.name}`)
+      console.log(`Call ID: ${latestOutputItem.call_id}`)
+      console.log(`Arguments: ${latestOutputItem.arguments}`)
 
       if (latestOutputItem.name === "get_open_source_news") {
         // Run the tool locally
         const openSourceNews = await getOpenSourceNews();
-        console.log(openSourceNews);
         console.log(`get_open_source_news returned ${openSourceNews.length} items`)
 
         // Push a function_call_output object into inputContext
