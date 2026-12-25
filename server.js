@@ -59,6 +59,9 @@ async function runAgent() {
       max_output_tokens: 800,
     });
 
+    // Preserve all output items for the next turn
+    inputContext.push(...turnResponse.output);
+
     const latestOutputItem = turnResponse.output.at(-1);
 
     if (latestOutputItem.type === "message") {
@@ -70,10 +73,6 @@ async function runAgent() {
       console.log(`Tool call requested: ${latestOutputItem.name}`)
 
       if (latestOutputItem.name === "get_open_source_news") {
-
-        // Push the original function_call into inputContext.
-        inputContext.push(latestOutputItem)
-
         // Run the tool locally
         const openSourceNews = await getOpenSourceNews();
         console.log(openSourceNews);
