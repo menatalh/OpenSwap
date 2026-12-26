@@ -17,33 +17,29 @@ const client = new OpenAI({
 const systemPrompt = `You are OpenSwap, an AI assistant that helps users find open-source
 alternatives to popular software.
 
-User the get_open_source_news tool before recommending software in case recent news would change
-your answer.`;
-
+Use the search_swaps tool to search the local database when recommending alternatives.
+Base your recommendations on the database results rather than your memory.`;
 
 const userPrompt = 
-  "I want to replace Calendly for our team. We need SSO authentication and source code access.";
+  "I want to replace Slack for our team. We need end-to-end encryption and unlimited message history.";
 
 const tools = [
   {
     type: "function",
-    name: "get_open_source_news",
-    description: 
-      "Retrieves recent news about open-source software. Use this before recommending software, in case recent news would change your answer.",
+    name: "search_swaps",
+    description: "Search a local database of open-source software alternatives.",
+    strict: true,
     parameters: { 
       type: "object", 
       properties: {
-        topic: {
+        query: {
           type: "string",
-          description: `One search keyword based on the user's request. If the user asks about a
-          software product, the topic should only be the product's name. e.g. "Slack" or "Zoom".
-          Otherwise topic should be one word like "AI" or "Security".`,
+          description: "Search term for finding open-source software alternatives.",
         },
       }, 
-      required: ["topic"],
-      additionalProperties: false 
+      required: ["query"],
+      additionalProperties: false,
     },
-    strict: true,
   }
 ];
 
