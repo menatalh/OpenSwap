@@ -27,14 +27,14 @@ const tools = [
   {
     type: "function",
     name: "search_swaps",
-    description: "Search a local database of open-source software alternatives.",
+    description: "Search a local database of open-source software alternatives to a specified product.",
     strict: true,
     parameters: { 
       type: "object", 
       properties: {
         query: {
           type: "string",
-          description: "Search term for finding open-source software alternatives.",
+          description: "Only the name of the product to find open-source software alternatives for. Do not include any requirements or other words.",
         },
       }, 
       required: ["query"],
